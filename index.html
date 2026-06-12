@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Un Regalo Especial ❤️</title>
+    <style>
+        /* --- CONFIGURACIÓN BASE --- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: radial-gradient(circle, #2a001a 0%, #050008 100%);
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            perspective: 1000px; /* Habilita el efecto 3D en la pantalla */
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        /* --- CONTENEDOR 3D DE LA CARTA --- */
+        .contenedor-carta {
+            position: relative;
+            width: 300px;
+            height: 200px;
+            z-index: 10;
+            cursor: pointer;
+            transform-style: preserve-3d;
+            transition: transform 0.5s ease;
+        }
+
+        /* --- EL SOBRE --- */
+        .sobre {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background-color: #d1345b;
+            border-radius: 0 0 10px 10px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Solapa superior del sobre (Triángulo que baja) */
+        .sobre::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 0;
+            height: 0;
+            border-left: 150px solid transparent;
+            border-right: 150px solid transparent;
+            border-top: 100px solid #b0264a;
+            transform-origin: top;
+            transition: transform 0.4s ease 0.4s; /* Espera a que la carta baje para cerrarse */
+            z-index: 5;
+        }
+
+        /* Cortes diagonales frontales del sobre */
+        .sobre::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 0;
+            border-left: 150px solid #e0436b;
+            border-right: 150px solid #e0436b;
+            border-top: 100px solid transparent;
+            border-bottom: 100px solid #e0436b;
+            border-radius: 0 0 10px 10px;
+            z-index: 4;
+        }
+
+        /* --- LA NOTA OCULTA --- */
+        .nota {
+            position: absolute;
+            top: 10px;
+            left: 15px;
+            width: 270px;
+            height: 180px;
+            background-color: #fffdf5;
+            padding: 20px;
+            border-radius: 5px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            transition: transform 0.5s ease;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+
+        .nota h1 {
+            font-size: 1.4rem;
+            color: #b0264a;
+            margin-bottom: 8px;
+        }
+
+        .nota p {
+            font-size: 0.9rem;
+            color: #4a4a4a;
+            line-height: 1.4;
+        }
+
+        .corazon-sello {
+            position: absolute;
+            top: 85px;
+            left: 135px;
+            font-size: 2rem;
+            z-index: 6;
+            transition: transform 0.3s ease, opacity 0.3s ease;
+            pointer-events: none;
+        }
+
+        /* --- ANIMACIÓN INTERACTIVA (HOVER) --- */
+        .contenedor-carta:hover {
+            transform: translateY(-20px) rotateX(10deg);
+        }
+
+        /* 1. La solapa se abre hacia arriba */
+        .contenedor-carta:hover .sobre::before {
+            transform: rotateX(180deg);
+            z-index: 1;
+            transition: transform 0.4s ease;
+        }
+
+        /* 2. El sello de corazón se desvanece */
+        .contenedor-carta:hover .corazon-sello {
+            opacity: 0;
+            transform: scale(0.5);
+        }
+
+        /* 3. La nota se desliza hacia arriba saliendo del sobre */
+        .contenedor-carta:hover .nota {
+            transform: translateY(-130px);
+            z-index: 3;
+            transition: transform 0.5s ease 0.3s; /* Espera a que la solapa se abra */
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.3);
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="canvasCorazones"></canvas>
+
+    <!-- Estructura de la Carta Interactiva -->
+    <div class="contenedor-carta">
+        <div class="corazon-sello">❤️</div>
+        <div class="sobre">
+            <div class="nota">
+                <!-- Se actualizó el nombre aquí -->
+                <h1>Para Ti Sof ✨</h1>
+                <p>Eres la persona que ilumina mis días de una manera única. Gracias por cada sonrisa y por estar en mi vida. ¡Te quiero muchísimo! </p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- ANIMACIÓN DE FONDO (LLUVIA DE CORAZONES) ---
+        const canvas = document.getElementById("canvasCorazones");
+        const ctx = canvas.getContext("2d");
+
+        function ajustarPantalla() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        ajustarPantalla();
+        window.addEventListener("resize", ajustarPantalla);
+
+        const listaCorazones = [];
+
+        class Corazon {
+            constructor(x, y, interactivo = false) {
+                this.x = x || Math.random() * canvas.width;
+                this.y = y || (interactivo ? y : canvas.height + Math.random() * 100);
+                this.size = interactivo ? Math.random() * 10 + 4 : Math.random() * 16 + 6;
+                this.speedY = interactivo ? Math.random() * 3 + 2 : Math.random() * 1.5 + 0.8; 
+                this.speedX = (Math.random() - 0.5) * 1; 
+                this.alpha = 1;
+                this.decay = interactivo ? Math.random() * 0.02 + 0.01 : Math.random() * 0.006 + 0.002;
+                
+                const tonos =; 
+                const tonoElegido = tonos[Math.floor(Math.random() * tonos.length)];
+                this.color = `hsl(${tonoElegido}, 100%, ${Math.random() * 20 + 50}%)`;
+            }
+
+            dibujar() {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.fillStyle = this.color;
+                
+                ctx.shadowBlur = this.size / 2;
+                ctx.shadowColor = this.color;
+
+                ctx.beginPath();
+                ctx.moveTo(this.x, this.y + this.size / 4);
+                ctx.quadraticCurveTo(this.x, this.y, this.x + this.size / 2, this.y);
+                ctx.quadraticCurveTo(this.x + this.size, this.y, this.x + this.size, this.y + this.size / 3);
+                ctx.quadraticCurveTo(this.x + this.size, this.y + (this.size * 2) / 3, this.x + this.size / 2, this.y + this.size);
+                ctx.quadraticCurveTo(this.x, this.y + (this.size * 2) / 3, this.x, this.y + this.size / 3);
+                ctx.quadraticCurveTo(this.x, this.y, this.x, this.y + this.size / 4);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
+
+            actualizar() {
+                this.y -= this.speedY;
+                this.x += this.speedX;
+                this.alpha -= this.decay;
+            }
+        }
+
+        function administrarCorazones() {
+            if (listaCorazones.length < 50) { 
+                listaCorazones.push(new Corazon());
+            }
+        }
+
+        window.addEventListener("mousemove", (e) => {
+            for (let i = 0; i < 2; i++) {
+                listaCorazones.push(new Corazon(e.clientX, e.clientY, true));
+            }
+        });
+
+        window.addEventListener("touchmove", (e) => {
+            const toque = e.touches[0];
+            listaCorazones.push(new Corazon(toque.clientX, toque.clientY, true));
+        });
+
+        function animar() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            administrarCorazones();
+
+            for (let i = listaCorazones.length - 1; i >= 0; i--) {
+                listaCorazones[i].actualizar();
+                listaCorazones[i].dibujar();
+
+                if (listaCorazones[i].alpha <= 0 || listaCorazones[i].y < -30) {
+                    listaCorazones.splice(i, 1);
+                }
+            }
+            requestAnimationFrame(animar);
+        }
+
+        animar();
+    </script>
+</body>
+</html>
